@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import urlopen
 
-SOURCE = "https://raw.githubusercontent.com/hydraponique/roscomvpn-routing/main/HAPP/DEFAULT.JSON"
+SOURCE = "https://raw.githubusercontent.com/hydraponique/roscomvpn-routing/refs/heads/main/HAPP/DEFAULT.DEEPLINK"
 ROOT = Path(__file__).resolve().parent
 OUTPUT = ROOT / "dist" / "happ-routing.json"
 GROUPS = ("DirectSites", "ProxySites", "BlockSites")
@@ -75,6 +75,18 @@ def json_object(data):
     return value
 
 
+def decode_source(data):
+    payload = data.strip()
+    for prefix in (b"happ://routing/onadd/", b"happ://routing/add/"):
+        if payload.startswith(prefix):
+            encoded = payload[len(prefix):]
+            encoded += b"=" * (-len(encoded) % 4)
+            return json_object(base64.b64decode(encoded, altchars=b"-_", validate=True))
+    if payload.startswith(b"{"):
+        return json_object(payload)
+    raise ValueError("Ожидается профиль Happ в формате deeplink или JSON")
+
+
 def fetch_source():
     limit = 256 * 1024
     with urlopen(SOURCE, timeout=25) as response:
@@ -95,7 +107,7 @@ def check_header_size(profile):
 
 
 def build(source_file):
-    upstream = json_object(source_file.read_bytes() if source_file else fetch_source())
+    upstream = decode_source(source_file.read_bytes() if source_file else fetch_source())
     local = json_object((ROOT / "local.json").read_bytes())
     profile = merge(upstream, local)
     upstream_version = int(profile.pop("LastUpdated", 0) or 0)

@@ -1,6 +1,6 @@
 {
   "Name": "Artem VPN Routing",
   "DirectSites": [],
-  "ProxySites": [],
+  "ProxySites": ["domain:4pda.to", "domain:habr.com"],
   "BlockSites": []
 }
