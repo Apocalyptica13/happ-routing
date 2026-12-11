@@ -1,0 +1,41 @@
+name: Update Happ routing
+
+on:
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - local.json
+      - build.py
+      - .github/workflows/update-routing.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-happ-routing
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Build profile
+        run: python3 build.py
+      - name: Commit and publish
+        run: |
+          git add -- dist/happ-routing.json
+          if git diff --cached --quiet; then
+            echo "Routing profile is already up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update Happ routing profile"
+          git push origin HEAD:main
